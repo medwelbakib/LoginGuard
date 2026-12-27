@@ -1,0 +1,5 @@
+# Never commit photos, tokens or builds
+*.jpg
+*.exe
+telegram.txt
+log.txt

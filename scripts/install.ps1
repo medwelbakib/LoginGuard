@@ -80,11 +80,13 @@ try {
     auditpol /set /subcategory:$sub /failure:enable | Out-Null
     if ($LASTEXITCODE) { throw 'Could not enable failed sign-in auditing' }
 
+    # Only attempts made through Windows itself (S-1-5-18 = SYSTEM). Browsers also cause failed logins
+    # when they check the Windows password, for example before showing saved passwords.
     # Logon types: 2 = sign-in at the PC, 7 = unlock, 11 = cached sign-in. Network logons are ignored.
     $xml = @"
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo><Description>Takes a webcam photo after a failed sign-in.</Description></RegistrationInfo>
-  <Triggers><EventTrigger><Enabled>true</Enabled><Subscription>&lt;QueryList&gt;&lt;Query Id="0" Path="Security"&gt;&lt;Select Path="Security"&gt;*[System[(EventID=4625)]] and *[EventData[Data[@Name='LogonType']='2' or Data[@Name='LogonType']='7' or Data[@Name='LogonType']='11']]&lt;/Select&gt;&lt;/Query&gt;&lt;/QueryList&gt;</Subscription></EventTrigger></Triggers>
+  <Triggers><EventTrigger><Enabled>true</Enabled><Subscription>&lt;QueryList&gt;&lt;Query Id="0" Path="Security"&gt;&lt;Select Path="Security"&gt;*[System[(EventID=4625)]] and *[EventData[Data[@Name='SubjectUserSid']='S-1-5-18']] and *[EventData[Data[@Name='LogonType']='2' or Data[@Name='LogonType']='7' or Data[@Name='LogonType']='11']]&lt;/Select&gt;&lt;/Query&gt;&lt;/QueryList&gt;</Subscription></EventTrigger></Triggers>
   <Principals><Principal id="Author"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
   <Settings>
     <MultipleInstancesPolicy>Queue</MultipleInstancesPolicy>
